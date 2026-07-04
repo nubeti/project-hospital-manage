@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>MedCare - Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="assets/css/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .navbar-custom {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            z-index: 1050;
+            background: #ffffff;
+        }
+        .admin-sidebar {
+            background: #ffffff !important;
+            border-right: 1px solid #e0e4e8;
+            width: 260px;
+            flex-shrink: 0;
+            z-index: 1040;
+            transition: transform 0.3s ease;
+        }
+        .admin-sidebar h5 {
+            color: var(--text-dark);
+            font-size: 1.05rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .admin-sidebar .nav-link {
+            color: #636b74 !important;
+            border-radius: 8px;
+            margin: 4px 12px;
+            padding: 12px 16px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        .admin-sidebar .nav-link:hover {
+            color: var(--primary-color) !important;
+            background-color: #f0f4f8;
+        }
+        .admin-sidebar .nav-link.active {
+            color: var(--primary-color) !important;
+            background-color: #e8f0fe !important;
+            font-weight: 600;
+        }
+
+        /* Responsive Sidebar */
+        @media (max-width: 768px) {
+            .wrapper-layout {
+                flex-direction: column !important;
+            }
+            .admin-sidebar {
+                position: fixed;
+                top: 66px; /* below navbar */
+                left: 0;
+                height: calc(100vh - 66px);
+                transform: translateX(-100%);
+                box-shadow: 4px 0 15px rgba(0,0,0,0.1);
+            }
+            .admin-sidebar.show {
+                transform: translateX(0);
+            }
+            .sidebar-backdrop {
+                position: fixed;
+                top: 66px;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.4);
+                z-index: 1030;
+                display: none;
+            }
+            .sidebar-backdrop.show {
+                display: block;
+            }
+        }
+        .hover-bg-danger:hover {
+            background-color: #dc3545 !important;
+            color: white !important;
+        }
+    </style>
+</head>
+<body style="background-color: #f0f2f5; overflow-x: hidden;">
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+        <div class="container-fluid px-4">
+            <button class="btn btn-light d-md-none me-2 border-0" id="btnToggleSidebar">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <a class="navbar-brand fw-bold" href="#">
+                <i class="fa-solid fa-heart-pulse text-primary me-2"></i>MedCare <span class="text-muted fs-6 fw-normal ms-1">| Quản Trị</span>
+            </a>
+            <div class="ms-auto d-flex align-items-center">
+                <span class="me-3 fw-semibold text-dark"><i class="fa-solid fa-circle-user text-primary me-1"></i> Admin: <span id="lblUsername"></span></span>
+                <button onclick="logout()" class="btn btn-light btn-sm text-danger border-0 fw-bold hover-bg-danger"><i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng xuất</button>
+            </div>
+        </div>
+    </nav>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="d-flex align-items-stretch wrapper-layout" style="min-height: calc(100vh - 66px);">
+        <!-- Sidebar -->
+        <div class="p-3 d-flex flex-column admin-sidebar">
+            <h5 class="fw-bold mb-4 text-center mt-3 border-bottom pb-3"><i class="fa-solid fa-screwdriver-wrench me-2 text-primary"></i> Menu Quản Trị</h5>
+            <ul class="nav nav-pills flex-column mb-auto">
+                <li class="nav-item">
+                    <a href="#" class="nav-link active" onclick="switchTab('sec-overview', this)"><i class="fa-solid fa-chart-pie me-2"></i> Tổng Quan</a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" onclick="switchTab('sec-dayoffs', this)"><i class="fa-solid fa-plane-departure me-2"></i> Duyệt Nghỉ Phép</a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" onclick="switchTab('sec-appts', this)"><i class="fa-solid fa-calendar-check me-2"></i> Quản Lý Lịch Khám</a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" onclick="switchTab('sec-billing', this)"><i class="fa-solid fa-file-invoice-dollar me-2"></i> Thanh Toán & Hóa Đơn</a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-grow-1 p-4" style="background-color: #f0f2f5; overflow-y: auto;">
+            <div class="container-fluid">
+                
+                <!-- Section: Overview -->
+                <div id="sec-overview" class="admin-section">
+                    <h2 class="fw-bold mb-4">Dashboard Tổng Quan</h2>
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3 mb-md-0">
+                            <div class="card-custom h-100" style="background: linear-gradient(135deg, #1a73e8 0%, #1557b0 100%); color: white;">
+                                <h5 class="fw-normal mb-1">Tổng số Người dùng</h5>
+                                <h2 class="fw-bold mb-0" id="lblTotalUsers">0</h2>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3 mb-md-0">
+                            <div class="card-custom h-100" style="background: linear-gradient(135deg, #188038 0%, #0d652d 100%); color: white;">
+                                <h5 class="fw-normal mb-1">Tổng số Lịch khám</h5>
+                                <h2 class="fw-bold mb-0" id="lblTotalAppts">0</h2>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card-custom h-100" style="background: linear-gradient(135deg, #f29900 0%, #b06f00 100%); color: white;">
+                                <h5 class="fw-normal mb-1">Tổng Doanh Thu</h5>
+                                <h2 class="fw-bold mb-0" id="lblTotalRev">0 đ</h2>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card-custom mb-4">
+                        <h5 class="fw-bold mb-4"><i class="fa-solid fa-chart-line text-primary me-2"></i>Biểu Đồ Doanh Thu Theo Ngày</h5>
+                        <canvas id="revenueChart" style="max-height: 350px;"></canvas>
+                    </div>
+                </div>
+
+                <!-- Section: Day Offs -->
+                <div id="sec-dayoffs" class="admin-section" style="display: none;">
+                    <div class="card-custom mb-4">
+                        <h4 class="fw-bold mb-4">Yêu cầu Đăng ký Ngày Nghỉ (Bác Sĩ)</h4>
+                        <div class="table-responsive">
+                            <table class="table table-hover border-top">
+                                <thead>
+                                    <tr>
+                                        <th>Bác Sĩ</th>
+                                        <th>Ngày Xin Nghỉ</th>
+                                        <th>Trạng Thái</th>
+                                        <th>Hành Động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbDayOffs">
+                                    <!-- Data -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section: Appointments -->
+                <div id="sec-appts" class="admin-section" style="display: none;">
+                    <div class="card-custom">
+                        <h4 class="fw-bold mb-4">Quản Lý Toàn Bộ Lịch Hẹn Khám</h4>
+                        <div class="table-responsive">
+                            <table class="table table-hover border-top">
+                                <thead>
+                                    <tr>
+                                        <th>Mã Lịch</th>
+                                        <th>Bệnh Nhân</th>
+                                        <th>Bác Sĩ</th>
+                                        <th>Ngày Khám</th>
+                                        <th>Giờ</th>
+                                        <th>Trạng Thái</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbAllAppts">
+                                    <!-- Data goes here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section: Billing -->
+                <div id="sec-billing" class="admin-section" style="display: none;">
+                    <div class="card-custom">
+                        <h4 class="fw-bold mb-4">Hóa Đơn Chờ Thanh Toán</h4>
+                        <div class="table-responsive">
+                            <table class="table table-hover border-top">
+                                <thead>
+                                    <tr>
+                                        <th>Mã Lịch</th>
+                                        <th>Bệnh Nhân</th>
+                                        <th>Bác Sĩ</th>
+                                        <th>Ngày Khám</th>
+                                        <th>Chi Phí</th>
+                                        <th>Hành Động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbBilling">
+                                    <!-- Data goes here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card-custom mt-4">
+                        <h4 class="fw-bold mb-4"><i class="fa-solid fa-clock-rotate-left text-success me-2"></i> Lịch Sử Hóa Đơn (Đã Thanh Toán)</h4>
+                        <div class="table-responsive">
+                            <table class="table table-hover border-top">
+                                <thead>
+                                    <tr>
+                                        <th>Mã Lịch</th>
+                                        <th>Bệnh Nhân</th>
+                                        <th>Bác Sĩ</th>
+                                        <th>Ngày Khám</th>
+                                        <th>Ngày Thanh Toán</th>
+                                        <th>Doanh Thu</th>
+                                        <th>Trạng Thái</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbPaidInvoices">
+                                    <!-- Data goes here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice Modal -->
+    <div class="modal fade" id="invoiceModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header bg-primary text-white rounded-top-4 border-0">
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-file-invoice-dollar me-2"></i>Chi Tiết Hóa Đơn</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="text-center mb-4 border-bottom pb-3">
+                        <h4 class="fw-bold text-primary mb-1">MedCare</h4>
+                        <p class="text-muted small mb-0">Hệ thống Đặt Lịch Khám Bệnh</p>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Mã lịch hẹn:</span>
+                        <span class="fw-bold" id="invApptId"></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Bệnh nhân:</span>
+                        <span class="fw-bold" id="invPatient"></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Bác sĩ phụ trách:</span>
+                        <span class="fw-bold" id="invDoctor"></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Ngày giờ khám:</span>
+                        <span class="fw-bold" id="invDateTime"></span>
+                    </div>
+                    
+                    <div class="mt-4 p-3 bg-light rounded-3 d-flex justify-content-between align-items-center border">
+                        <span class="fw-bold text-dark">Tổng cần thanh toán:</span>
+                        <h4 class="fw-bold text-danger mb-0" id="invPrice"></h4>
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        <span class="badge bg-warning text-dark px-3 py-2 fs-6"><i class="fa-solid fa-money-bill-wave me-1"></i> Phương thức: Tiền mặt</span>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill fw-bold px-4" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" class="btn btn-primary rounded-pill fw-bold px-4" id="btnConfirmPayment" onclick="confirmPayment()"><i class="fa-solid fa-check me-2"></i>Xác nhận thu tiền</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="assets/js/config.js"></script>
+    <script>
+        checkAuth('Admin');
+        document.getElementById('lblUsername').textContent = sessionStorage.getItem('Username');
+
+        async function loadDashboard() {
+            try {
+                // Load Stats
+                const statRes = await fetch(`${API_BASE_URL}/stats`);
+                const stats = await statRes.json();
+                document.getElementById('lblTotalUsers').textContent = stats.totalUsers;
+                document.getElementById('lblTotalAppts').textContent = stats.totalAppointments;
+
+                // Load Doctors for price mapping
+                const docRes = await fetch(`${API_BASE_URL}/doctors`);
+                const doctorsList = await docRes.json();
+                let docPriceMap = {};
+                let docNameMap = {};
+                doctorsList.forEach(d => {
+                    docPriceMap[d.username] = d.price;
+                    docNameMap[d.username] = d.fullName;
+                });
+
+                // Load Invoices
+                const invRes = await fetch(`${API_BASE_URL}/invoices`);
+                const invoicesList = await invRes.json();
+
+                // Compute Chart Data
+                let totalRev = 0;
+                let revByDate = {};
+                invoicesList.forEach(inv => {
+                    totalRev += inv.amount;
+                    const date = inv.paymentDate.split(' ')[0]; // Extract YYYY-MM-DD
+                    revByDate[date] = (revByDate[date] || 0) + inv.amount;
+                });
+                
+                document.getElementById('lblTotalRev').textContent = totalRev.toLocaleString('vi-VN') + ' đ';
+
+                const sortedDates = Object.keys(revByDate).sort();
+                const chartData = sortedDates.map(d => revByDate[d]);
+
+                const ctx = document.getElementById('revenueChart').getContext('2d');
+                if(window.revChart) window.revChart.destroy();
+                window.revChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: sortedDates,
+                        datasets: [{
+                            label: 'Doanh thu (VNĐ)',
+                            data: chartData,
+                            borderColor: '#1a73e8',
+                            backgroundColor: 'rgba(26, 115, 232, 0.2)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true } }
+                    }
+                });
+
+                // Load Appointments
+                const user = sessionStorage.getItem('Username');
+                const role = sessionStorage.getItem('Role');
+                const res = await fetch(`${API_BASE_URL}/appointments?username=${user}&role=${role}`);
+                const data = await res.json();
+                
+                let apptMap = {};
+                data.forEach(appt => apptMap[appt.id] = appt);
+
+                const tb = document.getElementById('tbAllAppts');
+                const tbBill = document.getElementById('tbBilling');
+                const tbPaid = document.getElementById('tbPaidInvoices');
+                tb.innerHTML = '';
+                tbBill.innerHTML = '';
+                tbPaid.innerHTML = '';
+                
+                if (data.length === 0) {
+                    tb.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Không có dữ liệu.</td></tr>';
+                    tbBill.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Không có hóa đơn nào chờ thanh toán.</td></tr>';
+                    tbPaid.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Không có dữ liệu.</td></tr>';
+                    return;
+                }
+
+                let billingCount = 0;
+                let paidCount = 0;
+
+                data.forEach(appt => {
+                    const statusClass = appt.status === "Đang chờ xác nhận" ? "status-pending" : 
+                                        (appt.status === "Đã xác nhận" ? "status-approved" : 
+                                        (appt.status === "Khám xong" ? "status-completed" : 
+                                        (appt.status === "Đã thanh toán" ? "status-paid" : "status-cancelled")));
+                    tb.innerHTML += `
+                        <tr>
+                            <td><small class="text-muted">${appt.id.substring(0,8)}...</small></td>
+                            <td class="fw-bold">${appt.patientUsername}</td>
+                            <td class="fw-bold">${appt.doctorUsername}</td>
+                            <td>${appt.date}</td>
+                            <td>${appt.time}</td>
+                            <td><span class="${statusClass}">${appt.status}</span></td>
+                        </tr>
+                    `;
+
+                    if (appt.status === "Khám xong") {
+                        billingCount++;
+                        const price = docPriceMap[appt.doctorUsername] || 150000;
+                        const docName = docNameMap[appt.doctorUsername] || appt.doctorUsername;
+                        
+                        tbBill.innerHTML += `
+                            <tr>
+                                <td><small class="text-muted">${appt.id.substring(0,8)}...</small></td>
+                                <td class="fw-bold">${appt.patientUsername}</td>
+                                <td>${docName}</td>
+                                <td>${appt.date} ${appt.time}</td>
+                                <td class="fw-bold text-danger">${price.toLocaleString('vi-VN')} đ</td>
+                                <td>
+                                    <button onclick="openInvoice('${appt.id}', '${appt.patientUsername}', '${docName}', '${appt.date}', '${appt.time}', ${price})" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm"><i class="fa-solid fa-print me-1"></i> Xuất Hóa Đơn</button>
+                                </td>
+                            </tr>
+                        `;
+                    }
+                });
+
+                invoicesList.forEach(inv => {
+                    const appt = apptMap[inv.appointmentId];
+                    if(appt) {
+                        paidCount++;
+                        const docName = docNameMap[appt.doctorUsername] || appt.doctorUsername;
+                        tbPaid.innerHTML += `
+                            <tr>
+                                <td><small class="text-muted">${inv.id.substring(0,8)}...</small></td>
+                                <td class="fw-bold">${appt.patientUsername}</td>
+                                <td>${docName}</td>
+                                <td>${appt.date} <span class="text-muted small">${appt.time}</span></td>
+                                <td><small class="text-muted"><i class="fa-regular fa-clock me-1"></i>${inv.paymentDate}</small></td>
+                                <td class="fw-bold text-success">${inv.amount.toLocaleString('vi-VN')} đ</td>
+                                <td><span class="status-paid"><i class="fa-solid fa-check-circle me-1"></i>Đã thanh toán</span></td>
+                            </tr>
+                        `;
+                    }
+                });
+
+                if (billingCount === 0) {
+                    tbBill.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4"><i class="fa-solid fa-check-circle fa-2x text-success mb-2 opacity-50"></i><br>Tất cả hóa đơn đã được thanh toán.</td></tr>';
+                }
+                if (paidCount === 0) {
+                    tbPaid.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Chưa có hóa đơn nào được thanh toán.</td></tr>';
+                }
+
+                // Load Day Offs
+                const resDayOff = await fetch(`${API_BASE_URL}/admin/daysoff`);
+                const dayOffs = await resDayOff.json();
+                const tbOff = document.getElementById('tbDayOffs');
+                tbOff.innerHTML = '';
+                if(dayOffs.length === 0) tbOff.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Không có yêu cầu xin nghỉ nào.</td></tr>';
+                
+                dayOffs.forEach(req => {
+                    let stClass = "text-warning fw-bold";
+                    if (req.status === "Đã duyệt") stClass = "text-success fw-bold";
+                    else if (req.status === "Từ chối") stClass = "text-danger fw-bold";
+
+                    let actions = '';
+                    if (req.status === "Chờ duyệt") {
+                        actions = `
+                            <button onclick="updateDayOff('${req.id}', 'Đã duyệt')" class="btn btn-sm btn-success me-1">Duyệt</button>
+                            <button onclick="updateDayOff('${req.id}', 'Từ chối')" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                        `;
+                    }
+
+                    tbOff.innerHTML += `
+                        <tr>
+                            <td class="fw-bold">${req.doctorUsername}</td>
+                            <td>${req.date}</td>
+                            <td><span class="${stClass}">${req.status}</span></td>
+                            <td>${actions}</td>
+                        </tr>
+                    `;
+                });
+
+            } catch(e) { console.error(e); }
+        }
+
+        window.updateDayOff = async function(id, status) {
+            try {
+                const res = await fetch(`${API_BASE_URL}/admin/daysoff/${id}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ Status: status })
+                });
+                if(res.ok) loadDashboard();
+            } catch(e) { console.error(e); }
+        };
+
+        let currentPaymentApptId = null;
+        let currentPaymentPrice = 0;
+        let invoiceModal = null;
+
+        window.openInvoice = function(id, patient, doctor, date, time, price) {
+            currentPaymentApptId = id;
+            currentPaymentPrice = price;
+            document.getElementById('invApptId').textContent = id.substring(0,8).toUpperCase();
+            document.getElementById('invPatient').textContent = patient;
+            document.getElementById('invDoctor').textContent = doctor;
+            document.getElementById('invDateTime').textContent = `${time} - ${date}`;
+            document.getElementById('invPrice').textContent = `${price.toLocaleString('vi-VN')} đ`;
+            
+            document.getElementById('btnConfirmPayment').disabled = false;
+            document.getElementById('btnConfirmPayment').innerHTML = '<i class="fa-solid fa-check me-2"></i>Xác nhận thu tiền';
+
+            if (!invoiceModal) {
+                invoiceModal = new bootstrap.Modal(document.getElementById('invoiceModal'));
+            }
+            invoiceModal.show();
+        };
+
+        window.confirmPayment = async function() {
+            if (!currentPaymentApptId) return;
+            const btn = document.getElementById('btnConfirmPayment');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
+
+            try {
+                const res = await fetch(`${API_BASE_URL}/appointments/${currentPaymentApptId}/pay`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ Amount: currentPaymentPrice })
+                });
+                
+                if(res.ok) {
+                    setTimeout(() => {
+                        invoiceModal.hide();
+                        loadDashboard();
+                    }, 500);
+                } else {
+                    alert('Lỗi khi thanh toán');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-check me-2"></i>Xác nhận thu tiền';
+                }
+            } catch(e) { 
+                console.error(e); 
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-check me-2"></i>Xác nhận thu tiền';
+            }
+        };
+
+        window.switchTab = function(sectionId, btn) {
+            document.querySelectorAll('.admin-section').forEach(el => el.style.display = 'none');
+            document.getElementById(sectionId).style.display = 'block';
+            
+            document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+            if(btn) btn.classList.add('active');
+
+            if(window.innerWidth <= 768) {
+                document.querySelector('.admin-sidebar').classList.remove('show');
+                document.getElementById('sidebarBackdrop').classList.remove('show');
+            }
+        };
+
+        const btnToggleSidebar = document.getElementById('btnToggleSidebar');
+        const sidebar = document.querySelector('.admin-sidebar');
+        const backdrop = document.getElementById('sidebarBackdrop');
+
+        if(btnToggleSidebar) {
+            btnToggleSidebar.addEventListener('click', () => {
+                sidebar.classList.toggle('show');
+                backdrop.classList.toggle('show');
+            });
+            backdrop.addEventListener('click', () => {
+                sidebar.classList.remove('show');
+                backdrop.classList.remove('show');
+            });
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>MedCare - Đăng Nhập</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="assets/css/style.css" rel="stylesheet">
+</head>
+<body class="d-flex align-items-center justify-content-center" style="min-height: 100vh;">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-5 col-lg-4">
+                <div class="text-center mb-4">
+                    <h1 class="navbar-brand mb-0" style="font-size: 2.5rem;">MedCare</h1>
+                    <p class="text-muted">Chăm sóc sức khỏe của bạn</p>
+                </div>
+                
+                <div class="card-custom">
+                    <h4 class="text-center mb-4 fw-bold">Đăng nhập</h4>
+                    <form id="loginForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Tên đăng nhập</label>
+                            <input type="text" id="txtUsername" class="form-control" placeholder="Nhập tài khoản của bạn" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Mật khẩu</label>
+                            <input type="password" id="txtPassword" class="form-control" placeholder="Nhập mật khẩu" required>
+                        </div>
+                        <div class="mb-3 form-check text-start">
+                            <input type="checkbox" class="form-check-input" id="chkRemember">
+                            <label class="form-check-label text-muted" for="chkRemember">Ghi nhớ đăng nhập</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Đăng Nhập</button>
+                        
+                        <div id="loginMsg" class="mt-2 text-danger text-center fw-semibold" style="display:none;"></div>
+
+                        <div class="mt-4 text-center p-3 rounded" style="background: var(--primary-light);">
+                            <small class="text-muted d-block mb-1">Tài khoản demo:</small>
+                            <small class="fw-bold text-primary">admin/123 | doctor1/123 | user1/123</small>
+                        </div>
+                        <div class="text-center mt-3">
+                            <span class="text-muted">Chưa có tài khoản?</span> <a href="register.html" class="text-primary fw-bold text-decoration-none">Đăng ký ngay</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/config.js"></script>
+    <script>
+        // Auto redirect if already logged in via localStorage or sessionStorage
+        document.addEventListener("DOMContentLoaded", () => {
+            let role = sessionStorage.getItem('Role') || localStorage.getItem('Role');
+            if (role) {
+                if (!sessionStorage.getItem('Role')) {
+                    sessionStorage.setItem('Username', localStorage.getItem('Username'));
+                    sessionStorage.setItem('FullName', localStorage.getItem('FullName'));
+                    sessionStorage.setItem('Role', localStorage.getItem('Role'));
+                }
+                if (role === 'Admin') window.location.href = 'AdminDashboard.html';
+                else if (role === 'Doctor') window.location.href = 'DoctorManage.html';
+                else window.location.href = 'UserBooking.html';
+            }
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const user = document.getElementById('txtUsername').value;
+            const pass = document.getElementById('txtPassword').value;
+            
+            try {
+                const res = await fetch(`${API_BASE_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ Username: user, Password: pass })
+                });
+                
+                const data = await res.json();
+                if (data.success) {
+                    sessionStorage.setItem('Username', data.username);
+                    sessionStorage.setItem('FullName', data.fullName);
+                    sessionStorage.setItem('Role', data.role);
+                    
+                    if (document.getElementById('chkRemember').checked) {
+                        localStorage.setItem('Username', data.username);
+                        localStorage.setItem('FullName', data.fullName);
+                        localStorage.setItem('Role', data.role);
+                    }
+                    
+                    if (data.role === 'Admin') window.location.href = 'AdminDashboard.html';
+                    else if (data.role === 'Doctor') window.location.href = 'DoctorManage.html';
+                    else window.location.href = 'UserBooking.html';
+                } else {
+                    const msg = document.getElementById('loginMsg');
+                    msg.style.display = 'block';
+                    msg.textContent = data.message;
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Không thể kết nối đến máy chủ");
+            }
+        });
+    </script>
+</body>
+</html>

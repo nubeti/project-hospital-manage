@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đặt Khám - MedCare</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="assets/css/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f4f6f9; }
+        .doc-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #eef2f5;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+        }
+        .doc-card:hover { box-shadow: 0 4px 15px rgba(0,0,0,0.05); border-color: #d1e3f8; }
+        .doc-avatar {
+            width: 60px; height: 60px;
+            background-color: #e8f0fe;
+            color: #1a73e8;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+        .time-btn {
+            border: 1px solid #dadce0;
+            background: #fff;
+            color: #3c4043;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .time-btn:hover:not(:disabled) { border-color: #1a73e8; color: #1a73e8; background: #f8fbff; }
+        .time-btn.active { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+        .time-btn:disabled { background: #f1f3f4; color: #bdc1c6; cursor: not-allowed; text-decoration: line-through; }
+        .navbar-custom {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            z-index: 1050;
+            background: #ffffff;
+        }
+        .hover-bg-danger:hover {
+            background-color: #dc3545 !important;
+            color: white !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand fw-bold" href="index.html">
+                <i class="fa-solid fa-heart-pulse text-primary me-2"></i>MedCare
+            </a>
+            <div class="d-flex align-items-center ms-auto">
+                <a href="MyBookings.html" class="btn btn-light me-3 fw-semibold text-primary"><i class="fa-regular fa-calendar-check me-2"></i>Lịch hẹn của tôi</a>
+                <span class="me-3 fw-semibold d-none d-md-inline text-dark"><i class="fa-solid fa-circle-user text-primary me-1"></i> Xin chào, <span id="lblUsername"></span></span>
+                <button onclick="logout()" class="btn btn-light btn-sm text-danger border-0 fw-bold hover-bg-danger"><i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng xuất</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-xl mt-4 mb-5">
+        <div class="row">
+            <!-- Left Sidebar -->
+            <div class="col-lg-3 mb-4">
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold border-bottom pb-3 mb-4 text-dark"><i class="fa-regular fa-calendar-check me-2 text-primary"></i>Thông tin đặt khám</h5>
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold text-dark small">Phương thức đặt khám</label>
+                            <div class="d-flex bg-light rounded-pill p-1 border">
+                                <button id="btnModeDoctor" class="btn btn-primary flex-fill rounded-pill fw-bold text-white btn-sm" onclick="setBookingMode('doctor')">Bác sĩ</button>
+                                <button id="btnModeSpecialty" class="btn btn-light flex-fill rounded-pill fw-bold text-muted btn-sm" onclick="setBookingMode('specialty')">Chuyên khoa</button>
+                            </div>
+                        </div>
+
+                        <div class="mb-4" id="divSpecialtyFilter" style="display: none;">
+                            <label class="form-label fw-semibold text-dark small">Chọn chuyên khoa</label>
+                            <select id="ddlSpecialty" class="form-select" onchange="filterDoctors()">
+                                <option value="">Tất cả chuyên khoa</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold text-dark small">Chọn ngày khám <span class="text-danger">*</span></label>
+                            <input type="date" id="txtDate" class="form-control" />
+                            <small class="text-muted mt-1 d-block"><i class="fa-solid fa-circle-info me-1"></i>Hãy chọn ngày trước khi chọn giờ.</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-dark small">Số điện thoại liên hệ <span class="text-danger">*</span></label>
+                            <input type="text" id="txtPhone" class="form-control" placeholder="Nhập SĐT..." />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Middle Column -->
+            <div class="col-lg-6 mb-4">
+                <div class="bg-white p-3 rounded-4 shadow-sm mb-4 d-flex align-items-center border border-light">
+                    <i class="fa-solid fa-search text-muted me-3 ms-2"></i>
+                    <input type="text" id="txtSearch" class="form-control border-0 shadow-none bg-transparent" placeholder="Tìm kiếm theo tên bác sĩ..." onkeyup="debounceSearch()" />
+                </div>
+                
+                <div id="doctorList" class="d-flex flex-column gap-3">
+                    <!-- Doctor cards -->
+                    <div class="text-center py-5 text-muted">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <p class="mt-2">Đang tải danh sách bác sĩ...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Sidebar -->
+            <div class="col-lg-3 mb-4">
+                <div class="card shadow-sm border-0 rounded-4 sticky-top" style="top: 80px;">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold border-bottom pb-3 mb-4 text-dark">Tóm tắt lịch khám</h5>
+                        
+                        <!-- Empty State -->
+                        <div id="summaryEmpty" class="text-center py-4 text-muted">
+                            <i class="fa-regular fa-calendar-xmark fa-3x mb-3 opacity-25"></i>
+                            <p class="small">Vui lòng chọn bác sĩ và ngày khám để xem chi tiết.</p>
+                        </div>
+
+                        <!-- Filled State -->
+                        <div id="summaryDetails" style="display:none;">
+                            <div class="d-flex align-items-center mb-4 bg-light p-2 rounded-3 border">
+                                <div class="doc-avatar me-3" style="width: 45px; height: 45px; font-size: 18px;">
+                                    <i class="fa-solid fa-user-doctor"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-bold text-dark" id="sumDocName">---</div>
+                                    <div class="small text-muted" id="sumSpecialty">Chuyên khoa: Đa khoa</div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted small">Ngày khám:</span>
+                                <span class="fw-bold text-dark" id="sumDate">Chưa chọn</span>
+                            </div>
+                            
+                            <hr class="border-secondary opacity-25">
+                            
+                            <div class="mb-4">
+                                <label class="fw-bold small mb-2 text-dark">Chọn giờ khám <span class="text-danger">*</span></label>
+                                <div id="timeGrid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                                    <span class="text-muted small w-100 text-center py-2 bg-light rounded border border-dashed" style="grid-column: span 3;">Vui lòng chọn Bác sĩ trước</span>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between align-items-center mb-4 bg-light p-3 rounded-3 border">
+                                <span class="fw-bold text-dark">Tổng phí:</span>
+                                <span class="text-danger fw-bold fs-5" id="sumPrice">150.000 đ</span>
+                            </div>
+                            
+                            <button id="btnSubmit" class="btn btn-primary w-100 fw-bold py-2 rounded-3 shadow-sm" onclick="submitBooking()" disabled>Xác Nhận Đặt Lịch</button>
+                            <div id="lblMsg" class="mt-3 text-center fw-semibold small"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/js/config.js"></script>
+    <script>
+        checkAuth('User');
+        document.getElementById('lblUsername').textContent = sessionStorage.getItem('FullName');
+
+        // State variables
+        let allDoctors = [];
+        let currentDoctors = [];
+        let selectedDoctor = null;
+        let selectedDate = '';
+        let selectedTime = null;
+        let filteredDoctors = [];
+        let currentPage = 1;
+        const itemsPerPage = 10;
+        const timeSlots = ["08:00", "09:00", "10:00", "11:00", "14:00", "15:00", "16:00"];
+
+        // Set min date to today
+        const todayObj = new Date();
+        const t_yyyy = todayObj.getFullYear();
+        const t_mm = String(todayObj.getMonth() + 1).padStart(2, '0');
+        const t_dd = String(todayObj.getDate()).padStart(2, '0');
+        const todayStr = `${t_yyyy}-${t_mm}-${t_dd}`;
+        document.getElementById('txtDate').min = todayStr;
+
+        // Handle Booking Mode Toggle
+        function setBookingMode(mode) {
+            const btnDoc = document.getElementById('btnModeDoctor');
+            const btnSpec = document.getElementById('btnModeSpecialty');
+            const divSpec = document.getElementById('divSpecialtyFilter');
+            
+            if (mode === 'doctor') {
+                btnDoc.className = 'btn btn-primary flex-fill rounded-pill fw-bold text-white btn-sm';
+                btnSpec.className = 'btn btn-light flex-fill rounded-pill fw-bold text-muted btn-sm';
+                divSpec.style.display = 'none';
+                
+                // Reset filter when hiding
+                document.getElementById('ddlSpecialty').value = '';
+                filterDoctors();
+            } else {
+                btnSpec.className = 'btn btn-primary flex-fill rounded-pill fw-bold text-white btn-sm';
+                btnDoc.className = 'btn btn-light flex-fill rounded-pill fw-bold text-muted btn-sm';
+                divSpec.style.display = 'block';
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const username = sessionStorage.getItem("Username");
+            if (!username) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            document.getElementById('ddlSpecialty').addEventListener('change', () => loadDoctors(1));
+            loadSpecialties();
+        });
+
+        async function loadSpecialties() {
+            try {
+                const res = await fetch(`${API_BASE_URL}/specialties`);
+                const specialties = await res.json();
+                const ddl = document.getElementById('ddlSpecialty');
+                ddl.innerHTML = '<option value="">Tất cả chuyên khoa</option>';
+                specialties.forEach(sp => {
+                    ddl.innerHTML += `<option value="${sp}">${sp}</option>`;
+                });
+            } catch (err) {
+                console.error("Lỗi tải chuyên khoa:", err);
+            }
+        }
+
+        async function loadDoctors(page = 1) {
+            try {
+                if (!selectedDate) {
+                    document.getElementById('doctorList').innerHTML = '<div class="text-center p-5 text-muted bg-light rounded-4 border">Vui lòng chọn ngày khám trước.</div>';
+                    return;
+                }
+                
+                document.getElementById('doctorList').innerHTML = `
+                    <div class="text-center p-5">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <div class="mt-2 text-muted">Đang tải danh sách bác sĩ...</div>
+                    </div>`;
+
+                currentPage = page;
+                const keyword = document.getElementById('txtSearch').value;
+                const specialty = document.getElementById('ddlSpecialty').value;
+                
+                let url = `${API_BASE_URL}/doctors?date=${selectedDate}&page=${page}&limit=${itemsPerPage}`;
+                if (keyword) url += `&keyword=${encodeURIComponent(keyword)}`;
+                if (specialty) url += `&specialty=${encodeURIComponent(specialty)}`;
+
+                const res = await fetch(url);
+                const responseData = await res.json();
+                
+                renderDoctors(responseData.data, responseData.totalPages);
+            } catch (error) {
+                console.error("Lỗi khi tải danh sách bác sĩ:", error);
+                alert("Không thể tải danh sách bác sĩ.");
+            }
+        }
+
+        // Search feature
+        let searchTimeout = null;
+        function debounceSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                filterDoctors();
+            }, 500);
+        }
+
+        function filterDoctors() {
+            loadDoctors(1);
+        }
+
+        function renderDoctors(docs, totalPages) {
+            const list = document.getElementById('doctorList');
+            list.innerHTML = '';
+            
+            if (docs.length === 0) {
+                list.innerHTML = '<div class="text-center p-5 text-muted bg-light rounded-4 border">Không tìm thấy bác sĩ phù hợp</div>';
+                return;
+            }
+
+            docs.forEach(doc => {
+                const isSelected = selectedDoctor && selectedDoctor.username === doc.username;
+                const btnClass = isSelected ? 'btn-primary shadow-sm' : 'btn-outline-primary';
+                const btnText = isSelected ? '<i class="fa-solid fa-check me-1"></i> Đã chọn' : 'Chọn';
+                
+                const card = `
+                    <div class="doc-card mb-3">
+                        <div class="doc-avatar me-3">
+                            <i class="fa-solid fa-user-doctor"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h5 class="fw-bold mb-1 text-dark">${doc.fullName}</h5>
+                            <div class="small text-muted mb-1"><i class="fa-solid fa-stethoscope me-1"></i> Chuyên khoa: ${doc.specialty}</div>
+                            <div class="small fw-semibold text-danger">Giá khám: ${doc.price.toLocaleString('vi-VN')} đ</div>
+                        </div>
+                        <div>
+                            <button id="btn-doc-${doc.username}" class="btn ${btnClass} btn-select-doctor px-4 fw-bold rounded-pill" onclick="selectDoctor('${doc.username}')">${btnText}</button>
+                        </div>
+                    </div>
+                `;
+                list.innerHTML += card;
+            });
+
+            renderPagination(totalPages);
+        }
+
+        function renderPagination(totalPages) {
+            if (totalPages <= 1) return; // No pagination needed
+
+            let paginationHTML = '<nav><ul class="pagination justify-content-center mt-4">';
+            
+            // Prev button
+            paginationHTML += `
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <button class="page-link" onclick="changePage(${currentPage - 1})">Trước</button>
+                </li>
+            `;
+
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, currentPage + 2);
+            
+            if (currentPage <= 2) endPage = Math.min(totalPages, 5);
+            if (currentPage >= totalPages - 1) startPage = Math.max(1, totalPages - 4);
+
+            if (startPage > 1) {
+                paginationHTML += `<li class="page-item"><button class="page-link" onclick="changePage(1)">1</button></li>`;
+                if (startPage > 2) paginationHTML += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                paginationHTML += `
+                    <li class="page-item ${i === currentPage ? 'active' : ''}">
+                        <button class="page-link" onclick="changePage(${i})">${i}</button>
+                    </li>
+                `;
+            }
+
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) paginationHTML += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+                paginationHTML += `<li class="page-item"><button class="page-link" onclick="changePage(${totalPages})">${totalPages}</button></li>`;
+            }
+
+            // Next button
+            paginationHTML += `
+                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                    <button class="page-link" onclick="changePage(${currentPage + 1})">Sau</button>
+                </li>
+            `;
+
+            paginationHTML += '</ul></nav>';
+            
+            document.getElementById('doctorList').innerHTML += paginationHTML;
+        }
+
+        function changePage(page) {
+            loadDoctors(page);
+            document.getElementById('txtSearch').scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }
+
+        function selectDoctor(username) {
+            selectedDoctor = currentDoctors.find(d => d.username === username);
+            
+            // Reset UI
+            document.querySelectorAll('.btn-select-doctor').forEach(btn => {
+                btn.className = 'btn btn-outline-primary btn-select-doctor px-4 fw-bold rounded-pill';
+                btn.textContent = 'Chọn';
+            });
+            
+            const btn = document.getElementById(`btn-doc-${username}`);
+            btn.className = 'btn btn-primary btn-select-doctor px-4 fw-bold rounded-pill shadow-sm';
+            btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Đã chọn';
+            
+            // Update Summary Panel
+            document.getElementById('summaryEmpty').style.display = 'none';
+            document.getElementById('summaryDetails').style.display = 'block';
+            document.getElementById('sumDocName').textContent = selectedDoctor.fullName;
+            document.getElementById('sumSpecialty').textContent = `Chuyên khoa: ${selectedDoctor.specialty}`;
+            document.getElementById('sumPrice').textContent = `${selectedDoctor.price.toLocaleString('vi-VN')} đ`;
+            
+            checkDateAndFetchTimes();
+            validateSubmitButton();
+        }
+
+        // Handle Date Selection
+        document.getElementById('txtDate').addEventListener('change', async (e) => {
+            selectedDate = e.target.value;
+            selectedTime = null;
+            selectedDoctor = null;
+            
+            // Reset Right panel
+            document.getElementById('summaryDetails').style.display = 'none';
+            document.getElementById('summaryEmpty').style.display = 'block';
+            document.getElementById('timeGrid').innerHTML = '<span class="text-muted small w-100 text-center py-2 bg-light rounded border border-dashed" style="grid-column: span 3;">Vui lòng chọn Bác sĩ trước</span>';
+            validateSubmitButton();
+            
+            if (selectedDate) {
+                const dateParts = selectedDate.split('-');
+                document.getElementById('sumDate').textContent = `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
+                
+                try {
+                    const res = await fetch(`${API_BASE_URL}/doctors?date=${selectedDate}`);
+                    currentDoctors = await res.json();
+                    
+                    if (currentDoctors.length === 0) {
+                        document.getElementById('doctorList').innerHTML = '<div class="text-center p-5 text-danger bg-light rounded-4 border">Không có bác sĩ nào đi làm vào ngày này (tất cả đều có lịch nghỉ).<br/>Vui lòng chọn ngày khác.</div>';
+                    } else {
+                        filterDoctors();
+                    }
+                } catch(err) { console.error(err); }
+                
+            } else {
+                document.getElementById('sumDate').textContent = 'Chưa chọn';
+                document.getElementById('doctorList').innerHTML = '<div class="text-center p-5 text-muted bg-light rounded-4 border"><i class="fa-regular fa-calendar-days fs-1 mb-3 text-secondary"></i><br/>Vui lòng chọn <strong>Ngày Khám</strong> ở bảng bên trái trước để xem danh sách bác sĩ.</div>';
+            }
+            validateSubmitButton();
+        });
+
+        // Fetch Booked Times and Render Time Grid
+        async function checkDateAndFetchTimes() {
+            const timeGrid = document.getElementById('timeGrid');
+            
+            if (!selectedDoctor || !selectedDate) {
+                timeGrid.innerHTML = '<span class="text-muted small w-100 text-center py-2 bg-light rounded border border-dashed" style="grid-column: span 3;">Vui lòng chọn Bác sĩ và Ngày khám</span>';
+                return;
+            }
+
+            timeGrid.innerHTML = '<div class="spinner-border spinner-border-sm text-primary mx-auto" role="status" style="grid-column: span 3;"></div>';
+            
+            try {
+                const res = await fetch(`${API_BASE_URL}/appointments/booked-times?doctorUsername=${selectedDoctor.username}&date=${selectedDate}`);
+                const bookedTimes = await res.json();
+                
+                timeGrid.innerHTML = '';
+                const now = new Date();
+                const currentHour = now.getHours();
+                const currentMinute = now.getMinutes();
+
+                timeSlots.forEach(time => {
+                    const isBooked = bookedTimes.includes(time);
+                    let isPast = false;
+                    
+                    if (selectedDate === todayStr) {
+                        const slotHour = parseInt(time.split(':')[0]);
+                        const slotMinute = parseInt(time.split(':')[1]);
+                        if (slotHour < currentHour || (slotHour === currentHour && slotMinute <= currentMinute)) {
+                            isPast = true;
+                        }
+                    }
+
+                    const btn = document.createElement('button');
+                    btn.className = `time-btn`;
+                    btn.textContent = time;
+                    
+                    if (isPast) {
+                        btn.disabled = true;
+                        btn.title = 'Đã qua giờ này';
+                    } else if (isBooked) {
+                        btn.disabled = true;
+                    }
+                    
+                    if (!isBooked && !isPast) {
+                        btn.onclick = () => selectTimeSlot(time, btn);
+                    }
+                    timeGrid.appendChild(btn);
+                });
+            } catch(e) { 
+                timeGrid.innerHTML = '<span class="text-danger small" style="grid-column: span 3;">Lỗi tải dữ liệu.</span>';
+            }
+        }
+
+        // Handle Time Selection
+        function selectTimeSlot(time, btnElement) {
+            selectedTime = time;
+            
+            // Remove active class from all buttons
+            document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+            // Add active class to clicked button
+            btnElement.classList.add('active');
+            
+            validateSubmitButton();
+        }
+
+        // Handle Phone input
+        document.getElementById('txtPhone').addEventListener('input', validateSubmitButton);
+
+        // Validate before enabling submit button
+        function validateSubmitButton() {
+            const phone = document.getElementById('txtPhone').value.trim();
+            const btnSubmit = document.getElementById('btnSubmit');
+            
+            if (selectedDoctor && selectedDate && selectedTime && phone.length > 0) {
+                btnSubmit.disabled = false;
+            } else {
+                btnSubmit.disabled = true;
+            }
+        }
+
+        // Submit Booking
+        async function submitBooking() {
+            const req = {
+                PatientUsername: sessionStorage.getItem('Username'),
+                DoctorUsername: selectedDoctor.username,
+                Date: selectedDate,
+                Time: selectedTime,
+                Phone: document.getElementById('txtPhone').value.trim()
+            };
+
+            const btnSubmit = document.getElementById('btnSubmit');
+            const lblMsg = document.getElementById('lblMsg');
+            
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
+            lblMsg.className = 'mt-3 text-center fw-semibold small text-primary';
+            lblMsg.textContent = 'Đang tiến hành đặt lịch...';
+
+            try {
+                const res = await fetch(`${API_BASE_URL}/appointments`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(req)
+                });
+                const data = await res.json();
+                if(data.success) {
+                    lblMsg.className = 'mt-3 text-center fw-semibold small text-success';
+                    lblMsg.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> ' + data.message;
+                    
+                    // Reset form after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = 'MyBookings.html'; // Assuming we'll create this page
+                    }, 2000);
+                } else {
+                    lblMsg.className = 'mt-3 text-center fw-semibold small text-danger';
+                    lblMsg.textContent = data.message || 'Có lỗi xảy ra.';
+                    btnSubmit.disabled = false;
+                    btnSubmit.innerText = 'Xác Nhận Đặt Lịch';
+                }
+            } catch(e) { 
+                lblMsg.className = 'mt-3 text-center fw-semibold small text-danger';
+                lblMsg.textContent = 'Lỗi kết nối mạng.';
+                btnSubmit.disabled = false;
+                btnSubmit.innerText = 'Xác Nhận Đặt Lịch';
+            }
+        }
+
+        // Start app
+        loadDoctors();
+    </script>
+</body>
+</html>
