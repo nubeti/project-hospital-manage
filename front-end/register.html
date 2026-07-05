@@ -37,12 +37,20 @@
                         <h4 class="text-center mb-4 fw-bold">Đăng ký tài khoản</h4>
                         <form id="registerForm">
                             <div class="mb-3">
-                                <label class="form-label fw-semibold">Họ và tên</label>
-                                <input type="text" id="txtFullName" class="form-control" placeholder="Nhập họ và tên của bạn" required>
+                                <label class="form-label fw-semibold">Số CCCD (Tên đăng nhập)</label>
+                                <input type="text" id="txtUsername" class="form-control" placeholder="Nhập đúng 12 số CCCD" pattern="\d{12}" required>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label fw-semibold">Tên đăng nhập</label>
-                                <input type="text" id="txtUsername" class="form-control" placeholder="Nhập tên đăng nhập" required>
+                                <label class="form-label fw-semibold">Họ và tên</label>
+                                <input type="text" id="txtFullName" class="form-control" placeholder="Nhập họ và tên" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Số điện thoại</label>
+                                <input type="text" id="txtPhone" class="form-control" placeholder="Nhập 10 số, bắt đầu bằng số 0" pattern="0\d{9}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Tuổi</label>
+                                <input type="number" id="txtAge" class="form-control" placeholder="Nhập tuổi" min="1" max="150" required>
                             </div>
                             <div class="mb-4">
                                 <label class="form-label fw-semibold">Mật khẩu</label>
@@ -65,34 +73,42 @@
     <script>
         document.getElementById('registerForm').addEventListener('submit', async function(e) {
             e.preventDefault();
+            const cccd = document.getElementById('txtUsername').value;
             const fullname = document.getElementById('txtFullName').value;
-            const user = document.getElementById('txtUsername').value;
+            const phone = document.getElementById('txtPhone').value;
+            const age = document.getElementById('txtAge').value;
             const pass = document.getElementById('txtPassword').value;
             const msgBox = document.getElementById('registerMsg');
+            
+            if(!/^\d{12}$/.test(cccd)) {
+                msgBox.style.display = 'block';
+                msgBox.className = 'mt-2 text-danger text-center fw-semibold';
+                msgBox.innerText = 'CCCD phải bao gồm đúng 12 chữ số';
+                return;
+            }
+            if(!/^0\d{9}$/.test(phone)) {
+                msgBox.style.display = 'block';
+                msgBox.className = 'mt-2 text-danger text-center fw-semibold';
+                msgBox.innerText = 'Số điện thoại phải có 10 số và bắt đầu bằng số 0';
+                return;
+            }
             
             try {
                 const res = await fetch(`${API_BASE_URL}/register`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ Username: user, Password: pass, FullName: fullname })
+                    body: JSON.stringify({ Username: cccd, Password: pass, FullName: fullname, Phone: phone, Age: parseInt(age) })
                 });
                 
                 const data = await res.json();
-                msgBox.style.display = 'block';
                 if (data.success) {
-                    msgBox.className = 'mt-2 text-success text-center fw-semibold';
-                    msgBox.innerText = 'Đăng ký thành công! Đang chuyển hướng...';
-                    setTimeout(() => {
-                        window.location.href = 'login.html';
-                    }, 1500);
+                    alert('Đăng ký thành công! Nhấn OK để chuyển đến trang Đăng nhập.');
+                    window.location.href = 'login.html';
                 } else {
-                    msgBox.className = 'mt-2 text-danger text-center fw-semibold';
-                    msgBox.innerText = data.message || 'Đăng ký thất bại';
+                    alert('Đăng ký thất bại: ' + (data.message || 'Vui lòng kiểm tra lại thông tin.'));
                 }
             } catch (err) {
-                msgBox.style.display = 'block';
-                msgBox.className = 'mt-2 text-danger text-center fw-semibold';
-                msgBox.innerText = 'Lỗi kết nối đến máy chủ';
+                alert('Lỗi kết nối đến máy chủ. Vui lòng thử lại sau.');
             }
         });
     </script>

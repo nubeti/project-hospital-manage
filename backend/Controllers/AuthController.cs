@@ -21,7 +21,7 @@ namespace HospitalBooking.Controllers
             var user = _authService.Login(req.Username, req.Password);
             if (user != null)
             {
-                return Ok(new { success = true, role = user.Role, username = user.Username, fullName = user.FullName });
+                return Ok(new { success = true, role = user.Role, username = user.Username, fullName = user.FullName, phone = user.Phone, age = user.Age });
             }
             return BadRequest(new { success = false, message = "Sai tên đăng nhập hoặc mật khẩu" });
         }

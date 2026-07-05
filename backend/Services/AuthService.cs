@@ -35,6 +35,8 @@ namespace HospitalBooking.Services
                 Username = req.Username,
                 Password = req.Password,
                 FullName = req.FullName,
+                Phone = req.Phone,
+                Age = req.Age,
                 Role = "User"
             };
 

@@ -11,7 +11,9 @@
         <div class="row justify-content-center">
             <div class="col-md-5 col-lg-4">
                 <div class="text-center mb-4">
-                    <h1 class="navbar-brand mb-0" style="font-size: 2.5rem;">MedCare</h1>
+                    <a href="index.html" class="text-decoration-none">
+                        <h1 class="navbar-brand mb-0" style="font-size: 2.5rem;">MedCare</h1>
+                    </a>
                     <p class="text-muted">Chăm sóc sức khỏe của bạn</p>
                 </div>
                 
@@ -57,6 +59,8 @@
                     sessionStorage.setItem('Username', localStorage.getItem('Username'));
                     sessionStorage.setItem('FullName', localStorage.getItem('FullName'));
                     sessionStorage.setItem('Role', localStorage.getItem('Role'));
+                    if(localStorage.getItem('Phone')) sessionStorage.setItem('Phone', localStorage.getItem('Phone'));
+                    if(localStorage.getItem('Age')) sessionStorage.setItem('Age', localStorage.getItem('Age'));
                 }
                 if (role === 'Admin') window.location.href = 'AdminDashboard.html';
                 else if (role === 'Doctor') window.location.href = 'DoctorManage.html';
@@ -81,11 +85,15 @@
                     sessionStorage.setItem('Username', data.username);
                     sessionStorage.setItem('FullName', data.fullName);
                     sessionStorage.setItem('Role', data.role);
+                    if(data.phone) sessionStorage.setItem('Phone', data.phone);
+                    if(data.age) sessionStorage.setItem('Age', data.age);
                     
                     if (document.getElementById('chkRemember').checked) {
                         localStorage.setItem('Username', data.username);
                         localStorage.setItem('FullName', data.fullName);
                         localStorage.setItem('Role', data.role);
+                        if(data.phone) localStorage.setItem('Phone', data.phone);
+                        if(data.age) localStorage.setItem('Age', data.age);
                     }
                     
                     if (data.role === 'Admin') window.location.href = 'AdminDashboard.html';
