@@ -32,7 +32,7 @@
             </a>
             <div class="d-flex align-items-center ms-auto">
                 <a href="UserBooking.html" class="btn btn-primary me-3 fw-semibold"><i class="fa-solid fa-plus me-2"></i>Đặt Lịch Mới</a>
-                <span class="me-3 fw-semibold d-none d-md-inline text-dark"><i class="fa-solid fa-circle-user text-primary me-1"></i> Xin chào, <span id="lblUsername"></span></span>
+                <button class="btn btn-light me-3 fw-semibold text-dark border" onclick="openProfileModal()"><i class="fa-solid fa-user text-primary me-2"></i>Tài khoản</button>
                 <button onclick="logout()" class="btn btn-light btn-sm text-danger border-0 fw-bold hover-bg-danger"><i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng xuất</button>
             </div>
         </div>
@@ -54,6 +54,7 @@
                                         <th class="py-3">Giờ Khám</th>
                                         <th class="py-3">Số Điện Thoại</th>
                                         <th class="py-3">Trạng Thái</th>
+                                        <th class="py-3">Thao tác</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tbBookings">
@@ -75,7 +76,6 @@
     <script src="assets/js/config.js"></script>
     <script>
         checkAuth('User');
-        document.getElementById('lblUsername').textContent = sessionStorage.getItem('FullName');
 
         async function loadMyBookings() {
             try {
@@ -103,6 +103,9 @@
                             <td><span class="badge bg-light text-dark border">${appt.time}</span></td>
                             <td class="text-muted">${appt.phone}</td>
                             <td><span class="${statusClass}">${appt.status}</span></td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" onclick="showDetails('${appt.id}', '${appt.doctorUsername}', '${appt.date}', '${appt.time}', '${appt.phone}', '${appt.status}')">Chi tiết</button>
+                            </td>
                         </tr>
                     `;
                 });
@@ -110,8 +113,266 @@
                 document.getElementById('tbBookings').innerHTML = '<tr><td colspan="5" class="text-center text-danger">Lỗi kết nối.</td></tr>';
             }
         }
+        let currentApptId = '';
+
+        function showDetails(id, doctor, date, time, phone, status) {
+            currentApptId = id;
+            document.getElementById('detId').textContent = id.substring(0, 8) + '...';
+            document.getElementById('detDoctor').textContent = doctor;
+            document.getElementById('detDate').textContent = date;
+            document.getElementById('detTime').textContent = time;
+            document.getElementById('detPhone').textContent = phone;
+            document.getElementById('detStatus').textContent = status;
+            
+            const btnCancel = document.getElementById('btnCancelAppt');
+            if(status === 'Đang chờ xác nhận' || status === 'Đã xác nhận') {
+                btnCancel.style.display = 'block';
+            } else {
+                btnCancel.style.display = 'none';
+            }
+            
+            new bootstrap.Modal(document.getElementById('detailsModal')).show();
+        }
+
+        async function cancelAppointment() {
+            if(!confirm('Bạn có chắc chắn muốn hủy lịch hẹn này?')) return;
+            try {
+                const res = await fetch(`${API_BASE_URL}/appointments/${currentApptId}/status`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ status: 'Đã hủy' })
+                });
+                if(res.ok) {
+                    alert('Hủy lịch thành công!');
+                    bootstrap.Modal.getInstance(document.getElementById('detailsModal')).hide();
+                    loadMyBookings();
+                } else {
+                    alert('Lỗi khi hủy lịch');
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        async function openProfileModal() {
+            try {
+                const user = sessionStorage.getItem('Username');
+                const res = await fetch(`${API_BASE_URL}/users/${user}`);
+                if(res.ok) {
+                    const data = await res.json();
+                    document.getElementById('profUsername').textContent = data.username;
+                    document.getElementById('profFullName').textContent = data.fullName;
+                    document.getElementById('profPhone').value = data.phone || '';
+                    document.getElementById('profAge').value = data.age || '';
+                    document.getElementById('txtOldPassword').value = '';
+                    document.getElementById('txtNewPassword').value = '';
+                    document.getElementById('pwdMsg').style.display = 'none';
+                    document.getElementById('profMsg').style.display = 'none';
+                    
+                    // Reset tab to Info
+                    const infoTab = new bootstrap.Tab(document.querySelector('#profileTabs button[data-bs-target="#info"]'));
+                    infoTab.show();
+
+                    new bootstrap.Modal(document.getElementById('profileModal')).show();
+                } else {
+                    alert('Không thể lấy thông tin người dùng. Vui lòng kiểm tra lại Backend.');
+                }
+            } catch (error) {
+                alert('Lỗi kết nối đến máy chủ. Vui lòng kiểm tra xem Backend (dotnet run) đã được bật chưa.');
+            }
+        }
+
+        async function updateProfile() {
+            const phone = document.getElementById('profPhone').value.trim();
+            const age = document.getElementById('profAge').value.trim();
+            const msg = document.getElementById('profMsg');
+            
+            if(phone && !/^0\d{9}$/.test(phone)) {
+                msg.style.display = 'block';
+                msg.className = 'mt-2 text-center small fw-bold text-danger';
+                msg.textContent = 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0';
+                return;
+            }
+
+            const user = sessionStorage.getItem('Username');
+            const reqData = { Phone: phone };
+            if(age) reqData.Age = parseInt(age);
+
+            const btn = document.getElementById('btnUpdateProfile');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang lưu...';
+
+            try {
+                const res = await fetch(`${API_BASE_URL}/users/${user}`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(reqData)
+                });
+                const data = await res.json();
+                msg.style.display = 'block';
+                if(data.success) {
+                    msg.className = 'mt-2 text-center small fw-bold text-success';
+                    msg.textContent = 'Cập nhật hồ sơ thành công!';
+                    sessionStorage.setItem('Phone', phone);
+                } else {
+                    msg.className = 'mt-2 text-center small fw-bold text-danger';
+                    msg.textContent = data.message || 'Cập nhật thất bại';
+                }
+            } catch(e) {
+                msg.style.display = 'block';
+                msg.className = 'mt-2 text-center small fw-bold text-danger';
+                msg.textContent = 'Lỗi kết nối';
+            }
+            btn.disabled = false;
+            btn.innerHTML = 'Cập nhật thông tin';
+        }
+
+        async function changePassword() {
+            const oldPass = document.getElementById('txtOldPassword').value;
+            const newPass = document.getElementById('txtNewPassword').value;
+            const msg = document.getElementById('pwdMsg');
+            if(!oldPass || !newPass) {
+                msg.style.display = 'block';
+                msg.className = 'mt-2 text-center small fw-bold text-danger';
+                msg.textContent = 'Vui lòng nhập đủ mật khẩu cũ và mới';
+                return;
+            }
+            const user = sessionStorage.getItem('Username');
+            const res = await fetch(`${API_BASE_URL}/users/${user}/password`, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ OldPassword: oldPass, NewPassword: newPass })
+            });
+            const data = await res.json();
+            msg.style.display = 'block';
+            if(data.success) {
+                msg.className = 'mt-2 text-center small fw-bold text-success';
+                msg.textContent = 'Đổi mật khẩu thành công!';
+            } else {
+                msg.className = 'mt-2 text-center small fw-bold text-danger';
+                msg.textContent = data.message;
+            }
+        }
 
         loadMyBookings();
     </script>
+    
+    <!-- Profile Modal -->
+    <div class="modal fade" id="profileModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-primary text-white border-0">
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-circle me-2"></i>Quản lý tài khoản</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <!-- Nav tabs -->
+                    <ul class="nav nav-pills nav-justified mb-4" id="profileTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active fw-bold" id="info-tab" data-bs-toggle="tab" data-bs-target="#info" type="button" role="tab"><i class="fa-solid fa-address-card me-1"></i> Thông tin</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="security-tab" data-bs-toggle="tab" data-bs-target="#security" type="button" role="tab"><i class="fa-solid fa-shield-halved me-1"></i> Bảo mật</button>
+                        </li>
+                    </ul>
+
+                    <!-- Tab panes -->
+                    <div class="tab-content">
+                        <!-- Info Tab -->
+                        <div class="tab-pane fade show active" id="info" role="tabpanel">
+                            <div class="bg-light p-3 rounded-3 mb-3 border">
+                                <div class="mb-2">
+                                    <small class="text-muted fw-bold">CCCD (Tên đăng nhập)</small>
+                                    <div id="profUsername" class="fw-bold text-dark fs-5"></div>
+                                </div>
+                                <div>
+                                    <small class="text-muted fw-bold">Họ và tên</small>
+                                    <div id="profFullName" class="fw-bold text-dark fs-5"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Số điện thoại</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="fa-solid fa-phone text-muted"></i></span>
+                                    <input type="text" id="profPhone" class="form-control" placeholder="Nhập số điện thoại">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Tuổi</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="fa-solid fa-calendar-days text-muted"></i></span>
+                                    <input type="number" id="profAge" class="form-control" placeholder="Nhập tuổi">
+                                </div>
+                            </div>
+                            
+                            <button class="btn btn-primary w-100 fw-bold py-2 shadow-sm" id="btnUpdateProfile" onclick="updateProfile()">Cập nhật thông tin</button>
+                            <div id="profMsg" class="mt-2 text-center small fw-bold" style="display:none;"></div>
+                        </div>
+
+                        <!-- Security Tab -->
+                        <div class="tab-pane fade" id="security" role="tabpanel">
+                            <div class="alert alert-warning border-0 small mb-3">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i> Vui lòng nhập mật khẩu cũ để xác thực trước khi đổi mật khẩu mới.
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Mật khẩu cũ</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="fa-solid fa-lock text-muted"></i></span>
+                                    <input type="password" id="txtOldPassword" class="form-control" placeholder="Nhập mật khẩu hiện tại">
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Mật khẩu mới</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="fa-solid fa-key text-muted"></i></span>
+                                    <input type="password" id="txtNewPassword" class="form-control" placeholder="Nhập mật khẩu mới">
+                                </div>
+                            </div>
+                            <button class="btn btn-warning w-100 fw-bold py-2 shadow-sm" onclick="changePassword()">Đổi mật khẩu</button>
+                            <div id="pwdMsg" class="mt-2 text-center small fw-bold" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Details Modal -->
+    <div class="modal fade" id="detailsModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title text-dark"><i class="fa-solid fa-circle-info text-primary me-2"></i>Chi tiết lịch hẹn</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Mã lịch hẹn:</span>
+                        <span class="fw-bold" id="detId"></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Bác sĩ phụ trách:</span>
+                        <span class="fw-bold text-primary" id="detDoctor"></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Ngày khám:</span>
+                        <span class="fw-bold" id="detDate"></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Giờ khám:</span>
+                        <span class="fw-bold" id="detTime"></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">SĐT liên hệ:</span>
+                        <span class="fw-bold" id="detPhone"></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-4">
+                        <span class="text-muted">Trạng thái:</span>
+                        <span class="fw-bold" id="detStatus"></span>
+                    </div>
+                    <button class="btn btn-danger w-100 fw-bold" id="btnCancelAppt" onclick="cancelAppointment()"><i class="fa-solid fa-ban me-2"></i>Hủy lịch hẹn này</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
